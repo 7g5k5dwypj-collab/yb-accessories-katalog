@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YB Accessories — Toptan Ürün Kataloğu</title>
+<title>Yılmaz Bijuteri — Toptan Ürün Kataloğu</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding-bottom:180px;background:#f7f8f7;color:#25382f;font-family:Arial,sans-serif}
@@ -11,7 +11,12 @@ header{background:#a8d9c7;padding:26px 16px;text-align:center}
 h1{margin:0;font-size:27px;letter-spacing:1px}
 header p{margin-bottom:0}
 main{max-width:1100px;margin:auto;padding:16px}
-#categories{display:flex;gap:9px;overflow-x:auto;padding:8px 0 16px}
+#categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 0 16px}
+#categories[hidden],.tools[hidden]{display:none}
+.category-tile{background:white;border:1px solid #e2e8e3;border-radius:20px;overflow:hidden;color:#25382f;padding:0;font-weight:bold;text-align:center}
+.category-tile .photo{aspect-ratio:4/3}
+.category-tile strong{display:block;padding:15px}
+#back{padding:12px 18px;border-radius:12px;background:#a8d9c7;color:#25382f;margin-bottom:12px}
 button,input,select{font:inherit}
 button{cursor:pointer;border:0}
 .chip{padding:12px 20px;border:1px solid #dce5df;border-radius:30px;background:white;color:#405648;white-space:nowrap}
@@ -51,13 +56,14 @@ button{cursor:pointer;border:0}
 </head>
 <body>
 <header>
-<h1>YB ACCESSORIES</h1>
+<h1>YILMAZ BİJUTERİ</h1>
 <p>Toptan Ürün Kataloğu</p>
 </header>
 
 <main>
 <nav id="categories" aria-label="Ürün kategorileri"></nav>
-<div class="tools">
+<button id="back" hidden>← Kategorilere Dön</button>
+<div class="tools" hidden>
 <input id="search" type="search" placeholder="Ürün ara..."
  aria-label="Ürün ara">
 <select id="sort" aria-label="Ürünleri sırala">
@@ -86,7 +92,7 @@ button{cursor:pointer;border:0}
 <script src="./yb-config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const phone = "905368362895";
+const phone = "905357172292";
 const cart = new Map();
 let products = [], category = "";
 // 7-14 Kasım 2026 kampanyası
@@ -141,31 +147,40 @@ function updateCart() {
 
 function renderCategories() {
   $("categories").replaceChildren();
-  const names = ["", ...new Set(
-    products.map(product => product.category).filter(Boolean)
-  )];
-  names.forEach(name => {
-    const button = element(
-      "button", "chip" + (category === name ? " active" : ""),
-      name || "Tümü"
-    );
-    button.setAttribute("aria-pressed", String(category === name));
-    button.onclick = () => {
-      category = name;
-      renderCategories();
-      renderProducts();
-    };
+  const groups = new Map();
+  for (const p of products) {
+    if (!p.category) continue;
+    const key = p.category.trim().toLocaleLowerCase("tr-TR");
+    if (!groups.has(key) || (!groups.get(key).image && p.image)) groups.set(key,p);
+  }
+  const home = !category;
+  $("categories").hidden = !home;
+  $("back").hidden = home;
+  document.querySelector(".tools").hidden = home;
+  for (const [key,p] of [...groups].sort((a,b)=>a[0].localeCompare(b[0],"tr"))) {
+    const button = element("button","category-tile");
+    const photo = element("div","photo");
+    if (p.image) {
+      const img = document.createElement("img");
+      img.src=p.image; img.alt=""; img.loading="lazy";
+      img.onerror=()=>photo.replaceChildren(element("span","","Görsel yüklenemedi"));
+      photo.append(img);
+    }
+    button.append(photo,element("strong","",key.charAt(0).toLocaleUpperCase("tr-TR")+key.slice(1)));
+    button.onclick=()=>{category=key;renderCategories();renderProducts();window.scrollTo(0,0);};
     $("categories").append(button);
-  });
+  }
 }
+$("back").onclick=()=>{category="";$("search").value="";renderCategories();renderProducts();window.scrollTo(0,0);};
 
 function renderProducts() {
   $("products").replaceChildren();
+  if (!category) return;
   const search = $("search").value.trim().toLocaleLowerCase("tr-TR");
   const visible = products.filter(product => {
     const text = (product.name + " " + product.category)
       .toLocaleLowerCase("tr-TR");
-    return (!category || product.category === category)
+    return (String(product.category || "").trim().toLocaleLowerCase("tr-TR") === category)
       && (!search || text.includes(search));
   });
 
@@ -256,7 +271,7 @@ $("search").oninput = renderProducts;
 $("sort").onchange = renderProducts;
 
 $("order").onclick = () => {
-  const lines = ["Merhaba, YB Accessories sipariş talebim:", ""];
+  const lines = ["Merhaba, Yılmaz Bijuteri sipariş talebim:", ""];
   let total = 0;
   products.forEach(product => {
     const quantity = cart.get(product.id) || 0;
