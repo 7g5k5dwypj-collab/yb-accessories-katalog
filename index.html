@@ -150,7 +150,8 @@ function renderCategories() {
   const groups = new Map();
   for (const p of products) {
     if (!p.category) continue;
-    const key = p.category.trim().toLocaleLowerCase("tr-TR");
+    const name = String(p.name || "").trim().toLowerCase().replace(/ı/g, "i");
+const key = name.includes("xuping") ? "xuping" : /^cm\s/.test(name) ? "cm" : p.category.trim().toLocaleLowerCase("tr-TR");
     if (!groups.has(key) || (!groups.get(key).image && p.image)) groups.set(key,p);
   }
   const home = !category;
