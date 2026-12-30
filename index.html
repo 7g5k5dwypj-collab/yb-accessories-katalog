@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YB Accessories — Toptan Ürün Kataloğu</title>
+<title>Yılmaz Bijuteri — Toptan Ürün Kataloğu</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding-bottom:180px;background:#f7f8f7;color:#25382f;font-family:Arial,sans-serif}
@@ -47,17 +47,21 @@ button{cursor:pointer;border:0}
 @media(min-width:1000px){
 #products{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+#categories[hidden], .tools[hidden]{display:none}
+.category-tile{padding:0;text-align:center;color:#25382f;cursor:pointer}
+.category-tile h2{margin:14px;font-size:18px}
+.category-tile:focus-visible{outline:3px solid #157c60}
 </style>
 </head>
 <body>
 <header>
-<h1>YB ACCESSORIES</h1>
+<h1>YILMAZ BİJUTERİ</h1>
 <p>Toptan Ürün Kataloğu</p>
 </header>
 
 <main>
-<nav id="categories" aria-label="Ürün kategorileri"></nav>
-<div class="tools">
+<nav hidden id="categories" aria-label="Ürün kategorileri"></nav>
+<div class="tools" hidden>
 <input id="search" type="search" placeholder="Ürün ara..."
  aria-label="Ürün ara">
 <select id="sort" aria-label="Ürünleri sırala">
@@ -86,9 +90,10 @@ button{cursor:pointer;border:0}
 <script src="./yb-config.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const phone = "905368362895";
+const phone = "905357172292";
 const cart = new Map();
-let products = [], category = "";
+let products = [], category = null;
+const categoryKey = value => String(value || "").trim().toLocaleLowerCase("tr-TR");
 // 7-14 Kasım 2026 kampanyası
 const campaignActive = () => {
   const now = new Date();
@@ -141,17 +146,17 @@ function updateCart() {
 
 function renderCategories() {
   $("categories").replaceChildren();
-  const names = ["", ...new Set(
-    products.map(product => product.category).filter(Boolean)
-  )];
+  $("categories").hidden = category === null;
+  const names = [null, ...new Map(products.filter(p=>p.category).map(p=>[categoryKey(p.category),p.category])).values()];
   names.forEach(name => {
     const button = element(
-      "button", "chip" + (category === name ? " active" : ""),
-      name || "Tümü"
+      "button", "chip" + (categoryKey(category) === categoryKey(name) ? " active" : ""),
+      name || "← Kategoriler"
     );
-    button.setAttribute("aria-pressed", String(category === name));
+    button.setAttribute("aria-pressed", String(categoryKey(category) === categoryKey(name)));
     button.onclick = () => {
       category = name;
+      $("search").value = "";
       renderCategories();
       renderProducts();
     };
@@ -161,11 +166,34 @@ function renderCategories() {
 
 function renderProducts() {
   $("products").replaceChildren();
+  document.querySelector(".tools").hidden = category === null;
+  if (category === null) {
+    const groups = new Map();
+    for (const p of products) {
+      if (!p.category) continue;
+      const key = categoryKey(p.category);
+      if (!groups.has(key) || (!groups.get(key).image && p.image)) groups.set(key,p);
+    }
+    for (const p of [...groups.values()].sort((a,b)=>a.category.localeCompare(b.category,"tr"))) {
+      const tile = element("button","card category-tile");
+      const photo = element("div","photo");
+      if (p.image) {
+        const img = element("img"); img.src=p.image; img.alt=""; img.loading="lazy";
+        img.onerror=()=>photo.replaceChildren(element("span","","Görsel yüklenemedi"));
+        photo.append(img);
+      }
+      tile.append(photo,element("h2","",p.category));
+      tile.onclick=()=>{category=p.category;renderCategories();renderProducts();window.scrollTo(0,0);};
+      $("products").append(tile);
+    }
+    if (!groups.size) $("products").append(element("p","empty","Henüz kategori eklenmedi."));
+    return;
+  }
   const search = $("search").value.trim().toLocaleLowerCase("tr-TR");
   const visible = products.filter(product => {
     const text = (product.name + " " + product.category)
       .toLocaleLowerCase("tr-TR");
-    return (!category || product.category === category)
+    return (categoryKey(product.category) === categoryKey(category))
       && (!search || text.includes(search));
   });
 
@@ -256,7 +284,7 @@ $("search").oninput = renderProducts;
 $("sort").onchange = renderProducts;
 
 $("order").onclick = () => {
-  const lines = ["Merhaba, YB Accessories sipariş talebim:", ""];
+  const lines = ["Merhaba, Yılmaz Bijuteri sipariş talebim:", ""];
   let total = 0;
   products.forEach(product => {
     const quantity = cart.get(product.id) || 0;
