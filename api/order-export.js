@@ -28,6 +28,6 @@ module.exports = async (req,res) => {
     stage='storage';
     const r=await fetch(`${base}/rest/v1/yb_order_exports`,{method:'POST',headers,body:JSON.stringify({token,snapshot})});
     if(!r.ok) throw Error('Storage failed: HTTP '+r.status);
-    return res.status(201).json({totalCents:snapshot.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),snapshot,token,pdfUrl:`/api/order-export/${token}/pdf`,excelUrl:`/api/order-export/${token}/excel`});
+    return res.status(201).json({totalCents:snapshot.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),snapshot,token,pdfUrl:`/api/order-export/${token}/pdf`});
   } catch (err) {console.error('Order export failure', {stage, reason: err instanceof Error && /^(Products unavailable|Storage failed): HTTP [0-9]{3}$/.test(err.message) ? err.message : 'Internal failure'}); return res.status(500).json({error:'Order could not be saved'});}
 };
