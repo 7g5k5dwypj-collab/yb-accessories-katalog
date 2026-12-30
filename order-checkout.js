@@ -4,7 +4,7 @@
   let busy = false;
   button.onclick = async () => {
     if (busy || !cart.size) return;
-    const items = [], lines = ['Merhaba, YB Accessories sipariş talebim:', ''];
+    const items = [], lines = ['Merhaba, Yılmaz Bijuteri sipariş talebim:', ''];
     let total = 0;
     for (const product of products) {
       const quantity = cart.get(product.id) || 0;
@@ -31,14 +31,14 @@
       const data = await response.json();
       if (!Array.isArray(data.snapshot)) throw Error('Invalid snapshot');
       lines.length = 0;
-      lines.push('Merhaba, YB Accessories sipariş talebim:', '');
+      lines.push('Merhaba, Yılmaz Bijuteri sipariş talebim:', '');
       for (const r of data.snapshot) {
         lines.push(r.name + ' — ' + r.quantity + ' adet', 'Birim fiyat: ' + money(r.unitCents / 100), 'Tutar: ' + money(r.unitCents * r.quantity / 100));
         if (r.image) lines.push('Ürün fotoğrafı: ' + r.image);
         lines.push('');
       }
       lines.push('Toplam: ' + money(data.totalCents / 100));
-      for (const [key, format, label] of [['pdfUrl','pdf','PDF Sipariş Listesi'],['excelUrl','excel','Excel Sipariş Listesi']]) {
+      for (const [key, format, label] of [['pdfUrl','pdf','PDF Sipariş Listesi']]) {
         const url = new URL(data[key], location.origin);
         if (url.origin !== location.origin || !new RegExp('^/api/order-export/[a-f0-9]{64}/'+format+'$').test(url.pathname)) throw Error('Geçersiz bağlantı');
         lines.push('', label + ': ' + url.href);

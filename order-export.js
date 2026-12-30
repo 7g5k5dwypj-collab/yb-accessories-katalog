@@ -1,6 +1,6 @@
 /* Order export integration, isolated from the live checkout.
- * The API must persist an immutable order snapshot and return two
- * unguessable HTTPS download URLs before this helper is wired into checkout.
+ * The API must persist an immutable order snapshot and return one
+ * unguessable HTTPS download URL before this helper is wired into checkout.
  */
 window.YBOrderExport = Object.freeze({
   async create(items) {
@@ -11,7 +11,7 @@ window.YBOrderExport = Object.freeze({
     });
     if (!response.ok) throw new Error("Sipariş dosyaları hazırlanamadı.");
     const result = await response.json();
-    for (const key of ["pdfUrl", "excelUrl"]) {
+    for (const key of ["pdfUrl"]) {
       const url = new URL(result[key], location.origin);
       if (url.origin !== location.origin || !url.pathname.startsWith("/api/order-export/"))
         throw new Error("Geçersiz sipariş bağlantısı.");
@@ -20,7 +20,6 @@ window.YBOrderExport = Object.freeze({
     return result;
   },
   appendLinks(lines, result) {
-    return [...lines, "", "PDF Sipariş Listesi: " + result.pdfUrl,
-      "Excel Sipariş Listesi: " + result.excelUrl];
+    return [...lines, "", "PDF Sipariş Listesi: " + result.pdfUrl];
   }
 });
