@@ -46,7 +46,7 @@ async function loadOrders(){
     }
 
     const result = await db.from("yb_order_exports")
-      .select("snapshot,created_at")
+      .select("snapshot,created_at,token,customer_name,customer_phone")
       .order("created_at",{ascending:false})
       .limit(100);
 
@@ -58,9 +58,33 @@ async function loadOrders(){
       const card = document.createElement("article");
       const date = document.createElement("h3");
       date.textContent = new Date(order.created_at).toLocaleString("tr-TR");
-      const detail = document.createElement("pre");
-      detail.textContent = JSON.stringify(order.snapshot,null,2);
-      card.append(date,detail);
+     const detail = document.createElement("p");
+
+const total = (order.snapshot || []).reduce(
+  (sum, item) => sum + item.unitCents * item.quantity, 0
+);
+
+detail.textContent =
+  "Müşteri: " + (order.customer_name || "Belirtilmemiş") +
+  " | Telefon: " + (order.customer_phone || "Belirtilmemiş") +
+  " | Toplam: " + (total / 100).toFixed(2) + " TL";
+
+const pdf = document.createElement("button");
+pdf.textContent = "PDF Görüntüle";
+pdf.onclick = () => window.open(
+  "/api/order-export/" + encodeURIComponent(order.token) + "/pdf",
+  "_blank", "noopener,noreferrer"
+);
+
+const excel = document.createElement("button");
+excel.textContent = "Excel İndir";
+excel.style.marginLeft = "10px";
+excel.onclick = () => window.open(
+  "/api/order-export/" + encodeURIComponent(order.token) + "/excel",
+  "_blank", "noopener,noreferrer"
+);
+
+card.append(date, detail, pdf, excel);
       orders.append(card);
     });
     panel.hidden = false;
