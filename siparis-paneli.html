@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YB Accessories - Siparişler</title>
+<style>
+body{margin:0;background:#f6f8f7;font-family:Arial;color:#25382f}
+header{background:#a8d9c7;padding:24px;text-align:center}
+main{max-width:1000px;margin:auto;padding:20px}
+button{background:#157c60;color:white;border:0;padding:12px;border-radius:8px;cursor:pointer}
+article{background:white;padding:20px;margin:15px 0;border-radius:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1>YB ACCESSORIES</h1>
+<p>Sipariş Takip Paneli</p>
+</header>
+<main>
+<button onclick="location.href='./admin.html'">Admin Paneline Dön</button>
+<p id="status">Yetki kontrol ediliyor...</p>
+<div id="panel" hidden>
+<button id="refresh">Siparişleri Yenile</button>
+<div id="orders"></div>
+</div>
+</main>
+<script src="./yb-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const config = window.YB_CONFIG;
+const db = window.supabase.createClient(config.url,config.key);
+const status = document.getElementById("status");
+const panel = document.getElementById("panel");
+const orders = document.getElementById("orders");
+
+async function loadOrders(){
+  panel.hidden = true;
+  orders.replaceChildren();
+  try{
+    const {data,error} = await db.auth.getUser();
+    if(error || !data.user || data.user.id !== config.adminId){
+      location.replace("./admin.html");
+      return;
+    }
+
+    const result = await db.from("yb_order_exports")
+      .select("snapshot,created_at")
+      .order("created_at",{ascending:false})
+      .limit(100);
+
+    if(result.error) throw result.error;
+
+    status.textContent = "Listelenen sipariş: " + result.data.length;
+
+    result.data.forEach(order=>{
+      const card = document.createElement("article");
+      const date = document.createElement("h3");
+      date.textContent = new Date(order.created_at).toLocaleString("tr-TR");
+      const detail = document.createElement("pre");
+      detail.textContent = JSON.stringify(order.snapshot,null,2);
+      card.append(date,detail);
+      orders.append(card);
+    });
+    panel.hidden = false;
+  }catch(error){
+    status.textContent = "Hata: " + error.message;
+  }
+}
+
+document.getElementById("refresh").onclick = loadOrders;
+loadOrders();
+</script>
+</body>
+</html>
