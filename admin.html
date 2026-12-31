@@ -72,6 +72,7 @@ a{color:#157c60}
 <section>
 <div class="actions">
 <button id="newProduct" class="secondary">Yeni Ürün</button>
+ <button id="ordersButton" type="button" class="secondary">Siparişler</button>
 <button id="logout" class="secondary">Çıkış Yap</button>
 </div>
 </section>
@@ -397,7 +398,14 @@ $("newProduct").onclick = () => {
   message("");
   $("productForm").scrollIntoView({behavior:"smooth"});
 };
-
+$("ordersButton").onclick = async () => {
+  try {
+    await requireAdmin();
+    window.location.href = "./siparis-paneli.html";
+  } catch (error) {
+    failure(error);
+  }
+};
 $("loginForm").onsubmit = async event => {
   event.preventDefault();
   if (!db) return;
