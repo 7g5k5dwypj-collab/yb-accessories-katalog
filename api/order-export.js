@@ -26,7 +26,15 @@ module.exports = async (req,res) => {
     const snapshot=items.map(x=>{const p=map.get(String(x.id)); if(!p||!Number.isFinite(Number(p.price))||Number(p.price)<0) throw Error('Invalid product'); return {id:p.id,name:p.name,image:p.image,quantity:x.quantity,unitCents:Math.round(Number(p.price)*(campaign ? 80 : 100))};});
     const token=randomBytes(32).toString('hex');
     stage='storage';
-    const r=await fetch(`${base}/rest/v1/yb_order_exports`,{method:'POST',headers,body:JSON.stringify({token,snapshot})});
+    const r=await fetch(`${base}/rest/v1/yb_order_exports`,{method:'POST',headers,body:JSON.stringify({
+  token,
+  snapshot,
+  customer_name: typeof req.body?.customer_name === 'string'
+    ? req.body.customer_name.trim().slice(0, 150) : null,
+  customer_phone: typeof req.body?.customer_phone === 'string'
+    ? req.body.customer_phone.trim().slice(0, 30) : null,
+  status: 'pending'
+})});
     if(!r.ok) throw Error('Storage failed: HTTP '+r.status);
     return res.status(201).json({totalCents:snapshot.reduce((sum,x)=>sum+x.unitCents*x.quantity,0),snapshot,token,pdfUrl:`/api/order-export/${token}/pdf`,excelUrl:`/api/order-export/${token}/excel`});
   } catch (err) {console.error('Order export failure', {stage, reason: err instanceof Error && /^(Products unavailable|Storage failed): HTTP [0-9]{3}$/.test(err.message) ? err.message : 'Internal failure'}); return res.status(500).json({error:'Order could not be saved'});}
